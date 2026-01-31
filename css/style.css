@@ -1,0 +1,165 @@
+/* ====================================================
+   ===== 全体設定 (body) =====
+   - 画面全体をフレックスで中央寄せ（横中央）
+   - 縦方向は上寄せにして padding で微調整
+   - 背景はグラデーション
+==================================================== */
+body {
+    display: flex;
+    justify-content: center;        /* 横方向中央寄せ */
+    align-items: flex-start;        /* 縦方向は上寄せ */
+    min-height: 100vh;              /* 画面高さを最低保証 */
+    padding-top: 100px;             /* 上の余白で全体を下げる */
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); /* 背景グラデーション */
+}
+
+/* ====================================================
+   ===== 白背景コンテナ (.container) =====
+   - 画面中央の白いボックス
+   - 正方形カメラ・結果表示・ボタンを内包
+==================================================== */
+.container {
+    background: #ffffff;            /* 背景白 */
+    width: 520px;                   /* 固定幅 */
+    max-width: 90vw;                /* 画面サイズに応じて調整 */
+    max-height: 90vh;               /* 高さも画面に収める */
+
+    padding: 60px;                  /* 内側余白 */
+    border-radius: 18px;            /* 角丸 */
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15); /* 影で浮き上がらせる */
+
+    display: flex;                  /* 中身を縦方向に整列 */
+    flex-direction: column;         /* 縦並び */
+    text-align: center;             /* テキスト中央 */
+}
+
+/* ====================================================
+   ===== ヘッダ (.header) =====
+   - タイトルとナビボタンを横並び
+==================================================== */
+.header {
+    display: flex;
+    justify-content: space-between; /* 左右に分散 */
+    align-items: center;            /* 垂直中央揃え */
+    margin-bottom: 12px;            /* 下の余白 */
+}
+
+.header h2 {
+    margin: 0;
+    font-size: 30px;
+    color: #333;
+}
+
+/* ====================================================
+   ===== カメラ (video) =====
+   - 常に正方形
+   - object-fit: cover で余白なし
+==================================================== */
+video {
+    width: 100%;                    /* 横幅いっぱい */
+    aspect-ratio: 1 / 1;            /* 高さは幅に合わせて正方形 */
+    object-fit: cover;              /* 余白なし、全画面表示 */
+
+    border-radius: 14px;
+    border: 2px solid #e0e0e0;
+    background: #000;               /* 黒背景 */
+}
+
+/* ====================================================
+   ===== 結果表示 (.result-box) =====
+   - QR判定結果などを表示
+==================================================== */
+.result-box {
+    margin-top: 20px;               /* カメラとの間隔 */
+    padding: 20px;                  /* 内側余白 */
+    border-radius: 12px;
+    background: #f0f4ff;            /* 薄青背景 */
+    border: 1px solid #d6e0ff;
+    font-size: 16px;
+    color: #333;
+}
+
+.result-box span {
+    font-weight: bold;
+    color: #1a73e8;                 /* 強調文字色 */
+}
+
+/* ====================================================
+   ===== ステータス (.status) =====
+   - 補助的な情報表示
+==================================================== */
+.status {
+    margin-top: 20px;
+    font-size: 18px;
+    color: #777;
+}
+
+/* ====================================================
+   ===== ログインステータス (#loginStatus) =====
+   - ログイン中/未ログインを表示
+==================================================== */
+#loginStatus {
+    margin-top: 5px;
+    font-size: 20px;               /* 読みやすさ */
+    font-weight: bold;
+    text-align: center;
+}
+
+/* ====================================================
+   ===== ボタン (button) =====
+   - QR操作・送信など
+==================================================== */
+button {
+    margin-top: 20px;
+    width: 100%;                     /* 横幅いっぱい */
+    padding: 12px;                   /* 内側余白 */
+    border-radius: 10px;
+    border: none;
+    background: #1a73e8;             /* 青ボタン */
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+}
+
+/* ====================================================
+   ===== ナビボタン (.nav-btn / .nav-btn2) =====
+   - 小さめボタン、グラデーション
+   - ホバー・クリック時に視覚効果
+==================================================== */
+.nav-btn {
+    padding: 6px 14px;
+    font-size: 20px;
+    border: none;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #ff9800, #f57c00);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(128,64,0,0.3);
+    transition: all 0.2s ease;
+}
+
+.nav-btn2 {
+    padding: 6px 14px;
+    font-size: 20px;
+    border: none;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgb(0, 64, 128), rgb(0, 64, 128));
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(26,115,232,0.3);
+    transition: all 0.2s ease;
+}
+
+.nav-btn:hover, .nav-btn2:hover {
+    transform: translateY(-1px);    /* ホバーで浮かせる */
+    box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+}
+
+.nav-btn:active, .nav-btn2:active {
+    transform: scale(0.96);         /* クリック時に少し縮小 */
+}
