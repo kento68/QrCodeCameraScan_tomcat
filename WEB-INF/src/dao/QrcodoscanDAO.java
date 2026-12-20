@@ -10,6 +10,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.naming.Context;
 import javax.naming.InitialContext;
@@ -36,38 +38,73 @@ private void getConnection() throws NamingException, SQLException{
 		}
 	}
 
-	public boolean insertOne(String qrcodo, String department, String name)
+	public boolean insertOne(String qrcodo, String department, String name, String workitem)
 	        throws SQLException, NamingException {
+	    return insertOne(qrcodo, department, name, workitem, "");
+	}
 
-		try {
-		    this.getConnection();
+	// ------------------------------------------------------------
+	// 処理概要：QR読取り記録を登録する
+	// 目的　　：選択作業はworkitemへ統合し、開始/停止などの状態だけworkstatusへ保存する
+	// 注意点　：workstatus は qrCodeCameraScanResult 側で状態確認に使用する
+	// ------------------------------------------------------------
+	public boolean insertOne(String qrcodo, String department, String name, String workitem,
+	        String workstatus) throws SQLException, NamingException {
 
-		    /* =========================
-		     * QRコード分割（/ または // 両対応）
-		     * ========================= */
-		    // / が1個以上連続する部分で分割
-		    int lastSlashIndex = qrcodo.lastIndexOf('/');
-		    if (lastSlashIndex < 0) return false;
+	    try {
+	        this.getConnection();
 
-		    String partnumber = qrcodo.substring(0, lastSlashIndex); // 前半全部
-		    String details = qrcodo.substring(lastSlashIndex + 1);   // 最後の部分
+	        String partnumber = null;
+	        int quantity = 0;
+	        int inventorymanagementclassification = 0;
+	        String identificationnumber = null;
 
-		    // details を * で分割
-		    String[] split2 = details.split("\\*");
-		    if (split2.length != 3) return false;
+	        // 旧形式
+	        // 例: 8344S-3M0-J010-20-50//*9144*{KP-0137}
+	        // 例: 8344S-3M0-J010-20-50//*10*9144*{KP-0137}
+	        Pattern oldPattern = Pattern.compile("^(.+)//\\*(?:(\\d+)\\*)?(\\d+)\\*\\{(.+)\\}$");
 
-		    int quantity = Integer.parseInt(split2[0]);
-		    int inventorymanagementclassification = Integer.parseInt(split2[1]);
-		    String identificationnumber = split2[2].replace("{", "").replace("}", "");
+	        // 新形式
+	        // 例: 77360-32R-0031/NH900L/10*9181*{KP-1452}
+	        // 例: 77360-32R-0031/NH900L/9181*{KP-1452}
+	        Pattern newPattern = Pattern.compile("^(.+?)/(?:([0-9]+)\\*)?([0-9]+)\\*\\{(.+)\\}$");
+
+	        Matcher matcher = oldPattern.matcher(qrcodo);
+
+	        if (matcher.matches()) {
+	            partnumber = matcher.group(1);
+	            quantity = matcher.group(2) == null ? 0 : Integer.parseInt(matcher.group(2));
+	            inventorymanagementclassification = Integer.parseInt(matcher.group(3));
+	            identificationnumber = matcher.group(4);
+
+	            System.out.println("旧QR形式で解析成功");
+	        } else {
+	            matcher = newPattern.matcher(qrcodo);
+
+	            if (matcher.matches()) {
+	                partnumber = matcher.group(1);
+	                quantity = matcher.group(2) == null ? 0 : Integer.parseInt(matcher.group(2));
+	                inventorymanagementclassification = Integer.parseInt(matcher.group(3));
+	                identificationnumber = matcher.group(4);
+
+	                System.out.println("新QR形式で解析成功");
+	            } else {
+	                System.out.println("QRフォーマット不正: " + qrcodo);
+	                return false;
+	            }
+	        }
+
+	        System.out.println("partnumber = " + partnumber);
+	        System.out.println("quantity = " + quantity);
+	        System.out.println("inventorymanagementclassification = " + inventorymanagementclassification);
+	        System.out.println("identificationnumber = " + identificationnumber);
 
 	        /* =========================
-	         * 日時取得
+	         * 日付時間
 	         * ========================= */
 	        Date now = new Date();
-	        SimpleDateFormat dateFormat =
-	                new SimpleDateFormat("yyyy/MM/dd");
-	        SimpleDateFormat timeFormat =
-	                new SimpleDateFormat("HH:mm:ss");
+	        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
+	        SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss");
 
 	        String recorddate = dateFormat.format(now);
 	        String recordtime = timeFormat.format(now);
@@ -76,10 +113,10 @@ private void getConnection() throws NamingException, SQLException{
 	         * INSERT
 	         * ========================= */
 	        ps = db.prepareStatement(
-	            "INSERT INTO qrlogs (" +
-	            "recorddate, recordtime, department, name, qrcodo, partnumber, quantity, " +
-	            "inventorymanagementclassification, identificationnumber" +
-	            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+	                "INSERT INTO qrlogs (" +
+	                        "recorddate, recordtime, department, name, qrcodo, partnumber, quantity, " +
+	                        "inventorymanagementclassification, identificationnumber, workitem, workstatus" +
+	                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 	        );
 
 	        ps.setString(1, recorddate);
@@ -91,11 +128,14 @@ private void getConnection() throws NamingException, SQLException{
 	        ps.setInt(7, quantity);
 	        ps.setInt(8, inventorymanagementclassification);
 	        ps.setString(9, identificationnumber);
+	        ps.setString(10, workitem);
+	        ps.setString(11, workstatus);
 
 	        ps.executeUpdate();
+
 	        return true;
 
-	    } catch (NumberFormatException e) {
+	    } catch (Exception e) {
 	        e.printStackTrace();
 	        return false;
 
@@ -104,6 +144,49 @@ private void getConnection() throws NamingException, SQLException{
 	    }
 	}
 
+	// ------------------------------------------------------------
+	// 処理概要：停止などQR品番を持たない状態記録を登録する
+	// 目的　　：停止ボタン押下時も、選択作業と作業状態をResult側で確認できるようにする
+	// 注意点　：qrcodoは業務上の状態記録としてSTOPを保存し、品番関連項目は空または0で登録する
+	// ------------------------------------------------------------
+	public boolean insertStatusLog(String qrcodo, String department, String name, String workitem,
+	        String workstatus) {
+
+	    try {
+	        this.getConnection();
+
+	        Date now = new Date();
+	        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
+	        SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss");
+
+	        ps = db.prepareStatement(
+	                "INSERT INTO qrlogs (" +
+	                        "recorddate, recordtime, department, name, qrcodo, partnumber, quantity, " +
+	                        "inventorymanagementclassification, identificationnumber, workitem, workstatus" +
+	                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+	        );
+
+	        ps.setString(1, dateFormat.format(now));
+	        ps.setString(2, timeFormat.format(now));
+	        ps.setString(3, department);
+	        ps.setString(4, name);
+	        ps.setString(5, qrcodo);
+	        ps.setString(6, "");
+	        ps.setInt(7, 0);
+	        ps.setInt(8, 0);
+	        ps.setString(9, "");
+	        ps.setString(10, workitem);
+	        ps.setString(11, workstatus);
+
+	        return ps.executeUpdate() == 1;
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        return false;
+	    } finally {
+	        this.disconnect();
+	    }
+	}
 	
 	public void downloadAll() throws IOException {
 
@@ -129,16 +212,16 @@ private void getConnection() throws NamingException, SQLException{
 	        String fileName = generateFileName(partNumber);
 
 	        // ===== 出力先パス =====
-	        String filePath =  "/var/samba/Data_Transfer/QrCodeCameraScan_tomcat/Download_Files/"+ fileName;
+	        String filePath = "/var/samba/Data_Transfer/QrCodeCameraScan_tomcat/Download_Files/" + fileName;
             
 	        //<!-- UM425QA-KIR915W -->
 	        //<!-- DESKTOP-KBUH9GC -->
-	        //<!-- String filePath = "E:\\Program Files/"+ fileName; -->
+	        //<!-- String filePath = "/var/samba/Data_Transfer/QrCodeCameraScan_tomcat/Download_Files/" + fileName; -->
 
-            //<!-- Raspberry Pi(192.168.10.103 ) -->	        
-            //<!-- Raspberry Pi(192.168.10.122 ) -->
-            //<!-- Raspberry Pi(192.168.10.118 ) -->
-	        //<!-- String filePath =  "/var/samba/Data_Transfer/QrCodeCameraScan_tomcat/Download_Files/"+ fileName; -->
+            //<!-- Raspberry Pi(127.0.0.1 ) -->	        
+            //<!-- Raspberry Pi(127.0.0.1 ) -->
+            //<!-- Raspberry Pi(127.0.0.1 ) -->
+	        //<!-- String filePath = "/var/samba/Data_Transfer/QrCodeCameraScan_tomcat/Download_Files/" + fileName; -->
 	        
 	        // CSV Writer（Shift-JIS）
 	        csvWriter = new BufferedWriter(
@@ -147,7 +230,7 @@ private void getConnection() throws NamingException, SQLException{
 	                ), 8192);
 
 	        // ===== ヘッダー =====
-	        csvWriter.write("記録日,記録時間,部署,名前(担当者),QRCode情報,品番,個数,在庫管理区分,登録No.");
+	        csvWriter.write("記録日,記録時間,部署,名前(担当者),QRCode情報,品番,個数,在庫管理区分,登録No.,作業項目,作業状態");
 	        csvWriter.newLine();
 
 	        int rowCount = 0;
@@ -163,7 +246,9 @@ private void getConnection() throws NamingException, SQLException{
 	            csvWriter.write(rs.getString("partnumber")); csvWriter.write(",");
 	            csvWriter.write(rs.getString("quantity")); csvWriter.write(",");
 	            csvWriter.write(rs.getString("inventorymanagementclassification")); csvWriter.write(",");
-	            csvWriter.write(rs.getString("identificationnumber"));
+	            csvWriter.write(rs.getString("identificationnumber")); csvWriter.write(",");
+	            csvWriter.write(rs.getString("workitem")); csvWriter.write(",");
+	            csvWriter.write(toCsvValue(rs.getString("workstatus")));
 	            csvWriter.newLine();
 
 	            rowCount++;
@@ -208,4 +293,20 @@ private void getConnection() throws NamingException, SQLException{
         return "QR_" + currentDateAndTime + "_" + partnumber + ".csv";
     }
 
+	// CSVでカンマ、ダブルクォート、改行を含む値を安全に出力する。
+	private String toCsvValue(String value) {
+	    if (value == null || "null".equals(value)) {
+	        return "";
+	    }
+
+	    String escaped = value.replace("\"", "\"\"");
+
+	    if (escaped.contains(",") || escaped.contains("\"") || escaped.contains("\r") || escaped.contains("\n")) {
+	        return "\"" + escaped + "\"";
+	    }
+
+	    return escaped;
+	}
+
 }
+

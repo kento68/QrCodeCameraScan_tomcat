@@ -1,27 +1,97 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8" import="model.*,java.util.*"%>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+
+<%!
+    // ------------------------------------------------------------
+    // 処理概要：画面表示値をHTMLエスケープする
+    // 目的　　：DB値や入力値にHTMLとして解釈される文字が含まれても、画面崩れやXSSを防止する
+    // 注意点　：DB登録前の不正文字チェックとは別に、表示時も必ずエスケープする
+    // ------------------------------------------------------------
+    private String h(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
+    }
+
+    // 日付・時刻・数量などObject型の値を表示用文字列へ変換する
+    private String h(Object value) {
+        return value == null ? "" : h(String.valueOf(value));
+    }
+
+    // selectの現在値と候補値が一致する場合のみselected属性を出力する
+    private String selected(String currentValue, String optionValue) {
+        return optionValue.equals(currentValue) ? "selected" : "";
+    }
+%>
+
 <%
-	List<Qrcodoscanlog> list=(List<Qrcodoscanlog>)request.getAttribute("list");
-	Qrcodoscanlog qrcodoscanlog=(Qrcodoscanlog)request.getAttribute("qrcodoscanlog");
-	
-	String id = qrcodoscanlog == null ? "":String.valueOf(qrcodoscanlog.getId());
-	String recorddate = qrcodoscanlog == null ? "" : String.valueOf(qrcodoscanlog.getRecorddate());
-	String recordtime = qrcodoscanlog == null ? "" : String.valueOf(qrcodoscanlog.getRecordtime());
-	String department = qrcodoscanlog == null ? "" : qrcodoscanlog.getDepartment();
-	String name = qrcodoscanlog == null ? "" : qrcodoscanlog.getName();
-	String qrcodo = qrcodoscanlog == null ? "" : qrcodoscanlog.getQrcodo();
-	String partnumber = qrcodoscanlog == null ? "" : qrcodoscanlog.getPartnumber();
-	String quantity = qrcodoscanlog == null ? "" : String.valueOf(qrcodoscanlog.getQuantity());
-	String inventorymanagementclassification = qrcodoscanlog == null ? "" : qrcodoscanlog.getInventorymanagementclassification();
-	String identificationnumber = qrcodoscanlog == null ? "" : qrcodoscanlog.getIdentificationnumber();
-	
-	String err=(String)request.getAttribute("err");
-	String msg=(String)request.getAttribute("msg");
-	// セッションスコープからユーザー情報を取得
-	User loginUser = (User) session.getAttribute("loginUser");
-    // 検索キーワードを取得
-    String searchKeyword = request.getParameter("searchKeyword");
+    // ------------------------------------------------------------
+    // 処理概要：QrcodoscanlogForm Servletから渡された編集対象データを受け取る
+    // 目的　　：更新画面の各入力欄へ既存のqrlogsテーブル値を表示する
+    // 注意点　：新規表示や対象未取得時でもnullが画面に出ないよう、空文字を初期値にする
+    // ------------------------------------------------------------
+    Qrcodoscanlog qrcodoscanlog = (Qrcodoscanlog) request.getAttribute("qrcodoscanlog");
+
+    String id = qrcodoscanlog == null ? "" : String.valueOf(qrcodoscanlog.getId());
+    String recorddate = qrcodoscanlog == null ? "" : String.valueOf(qrcodoscanlog.getRecorddate());
+    String recordtime = qrcodoscanlog == null ? "" : String.valueOf(qrcodoscanlog.getRecordtime());
+    String department = qrcodoscanlog == null ? "" : qrcodoscanlog.getDepartment();
+    String name = qrcodoscanlog == null ? "" : qrcodoscanlog.getName();
+    String qrcodo = qrcodoscanlog == null ? "" : qrcodoscanlog.getQrcodo();
+    String partnumber = qrcodoscanlog == null ? "" : qrcodoscanlog.getPartnumber();
+    String quantity = qrcodoscanlog == null ? "" : String.valueOf(qrcodoscanlog.getQuantity());
+    String inventorymanagementclassification = qrcodoscanlog == null ? "" : qrcodoscanlog.getInventorymanagementclassification();
+    String identificationnumber = qrcodoscanlog == null ? "" : qrcodoscanlog.getIdentificationnumber();
+    String workitem = qrcodoscanlog == null ? "" : qrcodoscanlog.getWorkitem();
+    String workstatus = qrcodoscanlog == null ? "" : qrcodoscanlog.getWorkstatus();
+
+    String err = (String) request.getAttribute("err");
+    String msg = (String) request.getAttribute("msg");
+
+    // ------------------------------------------------------------
+    // 処理概要：ログインユーザー情報をセッションから取得する
+    // 目的　　：ヘッダーに現在のログインユーザー名を表示する
+    // 注意点　：qrCodeCameraScanではQrcodoscan Servletがmodel.UserInfoをsessionへ保存する
+    // ------------------------------------------------------------
+    UserInfo loginUser = (UserInfo) session.getAttribute("loginUser");
+
+    // ------------------------------------------------------------
+    // 処理概要：部署selectの標準候補と現在値を準備する
+    // 目的　　：DBに標準候補外の部署名が入っている場合でも、更新画面で現在値を保持して表示する
+    // 注意点　：部署名は完全一致でselected判定されるため、候補に無い現在値は追加候補として表示する
+    // ------------------------------------------------------------
+    List<String> departmentOptions = Arrays.asList(
+            "滋賀事業所 検査・物流",
+            "滋賀事業所 営業G",
+            "滋賀事業所 品質管理",
+            "滋賀工場 樹脂製造G",
+            "滋賀工場 ゴム製造G",
+            "本社 技術センター",
+            "管理者"
+    );
+    boolean hasCurrentDepartmentOption = department != null
+            && !department.isEmpty()
+            && departmentOptions.contains(department);
+
+    // ------------------------------------------------------------
+    // 処理概要：作業状態selectの標準候補と現在値を準備する
+    // 目的　　：更新時に作業状態を必ず選択させ、開始/停止などの確認漏れを防止する
+    // 注意点　：DBに標準候補外の値が入っている場合でも、現在値を保持して表示する
+    // ------------------------------------------------------------
+    List<String> workstatusOptions = Arrays.asList(
+            "開始",
+            "停止",
+            "再開",
+            "作業中"
+    );
+    boolean hasCurrentWorkstatusOption = workstatus != null
+            && !workstatus.isEmpty()
+            && workstatusOptions.contains(workstatus);
 %>
 
 <!DOCTYPE html>
@@ -29,266 +99,208 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<!-- Bootstrap CSS -->
-<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0-beta/css/bootstrap.min.css" integrity="sha384-/Y6pD6FV/Vv2HJnA6t+vslU6fwYXjCFtcEpHbNJ0lyAFsXTsjBbfaDjzALeQsN6M" crossorigin="anonymous">
-<link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/Registration.css">
+
+<!-- Bootstrap：既存画面のform-control、btn、alertなどの見た目を維持する -->
+<link rel="stylesheet"
+      href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0-beta/css/bootstrap.min.css"
+      integrity="sha384-/Y6pD6FV/Vv2HJnA6t+vslU6fwYXjCFtcEpHbNJ0lyAFsXTsjBbfaDjzALeQsN6M"
+      crossorigin="anonymous">
+
+<!-- 共通CSS：ヘッダー、フッター、基本ボタン、メッセージ表示を既存画面と合わせる -->
+<link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/app-common.css">
+
 <title>QR CodeCameraScan</title>
 </head>
+
 <body>
 
-<% if(err !=null){%>
+<% if (err != null) { %>
 <div class="alert alert-danger" id="errorMessage" role="alert">
-<%=err %>
+    <%= h(err) %>
 </div>
-<%} %>
+<% } %>
 
-<% if(msg !=null){%>
+<% if (msg != null) { %>
 <div class="alert alert-success" id="successMessage" role="alert">
-<%=msg %>
+    <%= h(msg) %>
 </div>
-<%} %>
+<% } %>
 
 <div class="container-fluid" style="margin-top:20px;">
 
 <header>
-	<ul> 
-    	<!-- loginUser分岐処理 -->
-    	<% if (loginUser != null) { %>
-    	<li class="contact"><c:out value="${loginUser.name}"/>:ﾛｸﾞｲﾝ中</li>
-    	<% } else { %>
-    	<li class="contact"><c:out value="Noname"/>:ﾛｸﾞｲﾝ中</li>
-    	<% } %>
-	</ul>
+    <ul>
+        <!-- セッションのログインユーザー名を表示し、現場端末で誰が作業中か分かるようにする -->
+        <% if (loginUser != null) { %>
+            <li class="contact"><%= h(loginUser.getName()) %>:ログイン中</li>
+        <% } else { %>
+            <li class="contact">Noname:ログイン中</li>
+        <% } %>
+    </ul>
 </header>
 
+<!--
+    読み取り履歴の登録・更新フォーム。
+    form action：QrcodoscanlogForm Servlet
+    method     ：POST
+    parameter  ：id、recorddate、recordtime、department、name、qrcodo、partnumber、quantity、
+                 inventorymanagementclassification、identificationnumber、workitem、workstatus
+-->
 <form id="Form" action="<%= request.getContextPath() %>/QrcodoscanlogForm" method="POST">
 
+    <div class="form-row">
+        <div class="form-group col-sm-6">
+            <label for="recorddate" class="required-label" id="recorddate_label"><b>記録日:</b></label>
+            <!-- 記録日は読み取り時点の履歴日付。画面では編集不可だが、更新処理に必要なため送信直前にdisabledを解除する。 -->
+            <input type="date" class="form-control" id="recorddate" name="recorddate"
+                   value="<%= h(recorddate) %>" placeholder="記録日を入力してください" required disabled>
+        </div>
 
-<div class="form-row">
-  <div class="form-group col-sm-6">
-    <label for="recorddate" class="required-label" id="recorddate_label"><b>記録日:</b></label>
-    <input type="date" class="form-control" id="recorddate" name="recorddate" value="<%=recorddate%>" placeholder="記録日を入力してください" required disabled>
- </div>
-   <div class="form-group col-sm-6">
-    <label for="recordtime" class="required-label" id="recordtime_label"><b>記録時間:</b></label>
-    <input type="time" class="form-control" id="recordtime" name="recordtime" value="<%=recordtime%>" placeholder="記録時間を入力してください" required disabled>
- </div>
-</div>
+        <div class="form-group col-sm-6">
+            <label for="recordtime" class="required-label" id="recordtime_label"><b>記録時間:</b></label>
+            <!-- 記録時間は読み取り時点の履歴時刻。画面では編集不可だが、更新処理に必要なため送信直前にdisabledを解除する。 -->
+            <input type="time" class="form-control" id="recordtime" name="recordtime"
+                   value="<%= h(recordtime) %>" placeholder="記録時間を入力してください" required disabled>
+        </div>
+    </div>
 
-<div class="form-row">
-  <div class="form-group col-sm-6">
- 	<label for="department" class="required-label" id="department_label"><b>部署:</b></label>
- 		<select class="form-control" name="department" value="<%=department%>" required>
- 		<option  id="department_comment" value=''>部署を選択してください</option>
-        <option value="滋賀事業所 検査・物流G">滋賀事業所 検査・物流G</option>	
-        <option value="滋賀事業所 営業G">滋賀事業所 営業G</option>	
-        <option value="滋賀事業所 品質管理G">滋賀事業所 品質管理G</option>	
-        <option value="滋賀工場 樹脂製造G">滋賀工場 樹脂製造G</option>	
-        <option value="滋賀工場 ゴム製造G">滋賀工場 ゴム製造G</option>	
-        <option value="本社 技術センター">本社 技術センター</option>	
-        <option value="管理者">管理者</option>	
-    </select>
- </div>
-  <div class="form-group col-sm-6">
-    <label for="name" class="required-label" id="name_label"><b>名前(担当者):</b></label>
-    <input type="text" class="form-control" id="name" name="name" value="<%=name%>" placeholder="名前(担当者)を入力してください" required>
- </div>
-</div>
+    <div class="form-row">
+        <div class="form-group col-sm-6">
+            <label for="department" class="required-label" id="department_label"><b>部署:</b></label>
+            <!-- 部署は作業部門を示す必須項目。未選択による登録漏れを防ぐためselectで固定候補から選択する。 -->
+            <select class="form-control" id="department" name="department" required>
+                <option id="department_comment" value="">部署を選択してください</option>
+                <% for (String option : departmentOptions) { %>
+                    <option value="<%= h(option) %>" <%= selected(department, option) %>><%= h(option) %></option>
+                <% } %>
+                <% if (department != null && !department.isEmpty() && !hasCurrentDepartmentOption) { %>
+                    <option value="<%= h(department) %>" selected><%= h(department) %>（現在の部署）</option>
+                <% } %>
+            </select>
+        </div>
 
-<div class="form-row">
- <div class="form-group col-sm-6">
- 	<label for="qrcodo" class="required-label" id="qrcodo_label"><b>QRcodo情報:</b></label>
- 	<input type="text" class="form-control" id="qrcodo" name="qrcodo" value="<%=qrcodo%>"  placeholder="QRcodoを決めてください" required>
- </div>
-</div>
+        <div class="form-group col-sm-6">
+            <label for="name" class="required-label" id="name_label"><b>名前(担当者):</b></label>
+            <!-- 名前は日本語を許可するが、Servlet側で前後スペース除去と空白整理を行って表記ゆれを防止する。 -->
+            <input type="text" class="form-control" id="name" name="name"
+                   value="<%= h(name) %>" placeholder="名前(担当者)を入力してください" required>
+        </div>
+    </div>
 
-<div class="form-row">
- <div class="form-group col-sm-6">
- 	<label for="partnumber" class="required-label" id="partnumber_label"><b>品番:</b></label>
- 	<input type="text" class="form-control" id="partnumber" name="partnumber" value="<%=partnumber%>"  placeholder="品番を入力してください" required>
- </div>
- <div class="form-group col-sm-6">
- 	<label for="quantity" class="required-label" id="quantity_label"><b>個数:</b></label>
- 	<input type="number" class="form-control" id="quantity" name="quantity" value="<%=quantity%>"  placeholder="個数を入力してください" required>
- </div>
-</div>
+    <div class="form-row">
+        <div class="form-group col-sm-6">
+            <label for="qrcodo" class="required-label" id="qrcodo_label"><b>QRコード情報:</b></label>
+            <!-- QRコード情報は読み取り履歴の元情報。品番や登録No.の確認元になるため必須にする。 -->
+            <input type="text" class="form-control" id="qrcodo" name="qrcodo"
+                   value="<%= h(qrcodo) %>" placeholder="QRコード情報を入力してください" required>
+        </div>
+    </div>
 
-<div class="form-row">
- <div class="form-group col-sm-6">
- 	<label for="inventorymanagementclassification" class="required-label" id="inventorymanagementclassification_label"><b>在庫管理区分:</b></label>
- 	<input type="text" class="form-control" id="inventorymanagementclassification" name="inventorymanagementclassification" value="<%=inventorymanagementclassification%>"  placeholder="在庫管理区分を入力してください" required>
- </div>
- <div class="form-group col-sm-6">
- 	<label for="identificationnumber" class="required-label" id="identificationnumber_label"><b>登録No:</b></label>
- 	<input type="text" class="form-control" id="identificationnumber" name="identificationnumber" value="<%=identificationnumber%>"  placeholder="登録No.を入力してください" required>
- </div>
-</div>
+    <div class="form-row">
+        <div class="form-group col-sm-6">
+            <label for="partnumber" class="required-label" id="partnumber_label"><b>品番:</b></label>
+            <!-- 品番は検索・CSV出力で使用するため、Servlet側で半角変換と不正文字チェックを行う。 -->
+            <input type="text" class="form-control" id="partnumber" name="partnumber"
+                   value="<%= h(partnumber) %>" placeholder="品番を入力してください" required>
+        </div>
 
-<%if(!id.isEmpty()) {%>
-<input type="hidden" name="id" value="<%=id %>">
-<%} %>
+        <div class="form-group col-sm-6">
+            <label for="quantity" class="required-label" id="quantity_label"><b>数量:</b></label>
+            <!-- 数量はDBの数値項目。Servlet側でInteger変換し、数値以外は更新処理を止める。 -->
+            <input type="number" class="form-control" id="quantity" name="quantity"
+                   value="<%= h(quantity) %>" placeholder="数量を入力してください" required>
+        </div>
+    </div>
 
-<button type="submit" class="btn btn-primary custom-btn" id="registration" style="margin-left: 15px;" onclick="submitForm(event)"><%=id.isEmpty()?"登録":"更新" %></button>
- 
+    <div class="form-row">
+        <div class="form-group col-sm-6">
+            <label for="inventorymanagementclassification" class="required-label" id="inventorymanagementclassification_label"><b>在庫管理区分:</b></label>
+            <!-- 在庫管理区分は在庫扱いを判定する業務項目。空欄登録を防ぐため必須にする。 -->
+            <input type="text" class="form-control" id="inventorymanagementclassification"
+                   name="inventorymanagementclassification"
+                   value="<%= h(inventorymanagementclassification) %>"
+                   placeholder="在庫管理区分を入力してください" required>
+        </div>
 
-<footer>
-    <ul class="d-flex justify-content-between align-items-center">
-        <li><a href="<%= request.getContextPath() %>/Qrcodoscanloglist">戻る</a></li>
-    </ul>
-</footer>
- 
+        <div class="form-group col-sm-6">
+            <label for="identificationnumber" class="required-label" id="identificationnumber_label"><b>登録No:</b></label>
+            <!-- 登録No.は後続確認や検索で使用する識別番号。Servlet側で前後スペース除去を行う。 -->
+            <input type="text" class="form-control" id="identificationnumber"
+                   name="identificationnumber"
+                   value="<%= h(identificationnumber) %>"
+                   placeholder="登録No.を入力してください" required>
+        </div>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group col-sm-6">
+            <label for="workitem" class="required-label" id="workitem_label"><b>作業項目:</b></label>
+            <!-- 作業項目は読み取り履歴の作業分類。結果一覧の絞り込みにも関係するため必須にする。 -->
+            <input type="text" class="form-control" id="workitem" name="workitem"
+                   value="<%= h(workitem) %>" placeholder="作業項目を入力してください" required>
+        </div>
+
+        <div class="form-group col-sm-6">
+            <label for="workstatus" class="required-label" id="workstatus_label"><b>作業状態:</b></label>
+            <!-- 作業状態は更新時に必ず確認する業務項目。入力ミスを防ぐため手入力ではなくプルダウンで選択する。 -->
+            <select class="form-control" id="workstatus" name="workstatus" required>
+                <option id="workstatus_comment" value="">作業状態を選択してください</option>
+                <% for (String option : workstatusOptions) { %>
+                    <option value="<%= h(option) %>" <%= selected(workstatus, option) %>><%= h(option) %></option>
+                <% } %>
+                <% if (workstatus != null && !workstatus.isEmpty() && !hasCurrentWorkstatusOption) { %>
+                    <option value="<%= h(workstatus) %>" selected><%= h(workstatus) %>（現在の作業状態）</option>
+                <% } %>
+            </select>
+        </div>
+    </div>
+
+    <% if (!id.isEmpty()) { %>
+        <!-- 更新対象のDB主キー。新規登録時は空のため送信しない。 -->
+        <input type="hidden" name="id" value="<%= h(id) %>">
+    <% } %>
+
+    <!-- 更新ボタン。送信前にdisabled項目を有効化し、Servletへ必要な値を渡す。 -->
+    <button type="submit" class="btn btn-primary custom-btn" id="registration" style="margin-left: 15px;" onclick="submitForm(event)">
+        <%= id.isEmpty() ? "登録" : "更新" %>
+    </button>
+
+    <footer>
+        <ul class="d-flex justify-content-between align-items-center">
+            <li><a href="<%= request.getContextPath() %>/Qrcodoscanloglist">戻る</a></li>
+        </ul>
+    </footer>
 </form>
-</tr>
+
+</div>
 
 <script>
+// ------------------------------------------------------------
+// 処理概要：入力開始時に古いメッセージを非表示にする
+// 目的　　：修正入力中に過去のエラー・成功メッセージが残り、作業者が誤認することを防止する
+// ------------------------------------------------------------
+const forms = document.getElementsByClassName("form-control");
+const alerts = document.getElementsByClassName("alert");
 
-const forms=document.getElementsByClassName("form-control");
-const alerts=document.getElementsByClassName("alert");
-for(let i=0;i<forms.length;i++){
-	forms[i].addEventListener("focus",()=>{
-		for(let j=0;j<alerts.length;j++){
-			alerts[j].style.display="none";
-		}
-	});
-}
-<!-- 記録日:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	recorddateValue = '<%=recorddate%>';
-    var selectElement = document.getElementsByName('recorddate')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!recorddateValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = recorddateValue;
-    }
-});
-
-<!-- 記録時間:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	recordtimeValue = '<%=recordtime%>';
-    var selectElement = document.getElementsByName('recordtime')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!recordtimeValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = recordtimeValue;
-    }
-});
-
-
-<!-- 部署:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	departmentValue = '<%=department%>';
-    var selectElement = document.getElementsByName('department')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!departmentValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = departmentValue;
-    }
-});
-
-<!-- 名前(担当者):初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	nameValue = '<%=name%>';
-    var selectElement = document.getElementsByName('name')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!nameValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = nameValue;
-    }
-});
-
-<!-- QRCode情報:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	qrcodoValue = '<%=qrcodo%>';
-    var selectElement = document.getElementsByName('qrcodo')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!qrcodoValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = qrcodoValue;
-    }
-});
-
-<!-- 品番:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	partnumberValue = '<%=partnumber%>';
-    var selectElement = document.getElementsByName('partnumber')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!partnumberValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = partnumberValue;
-    }
-});
-
-<!-- 個数:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	quantityValue = '<%=quantity%>';
-    var selectElement = document.getElementsByName('quantity')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!quantityValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = quantityValue;
-    }
-});
-
-<!-- 在庫管理区分:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	inventorymanagementclassificationValue = '<%=inventorymanagementclassification%>';
-    var selectElement = document.getElementsByName('inventorymanagementclassification')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!inventorymanagementclassificationValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = inventorymanagementclassificationValue;
-    }
-});
-
-<!-- 登録No.:初期値に基づいて分岐 -->
-document.addEventListener('DOMContentLoaded', function () {
-	var	identificationnumberValue = '<%=identificationnumber%>';
-    var selectElement = document.getElementsByName('identificationnumber')[0]; 
-
-    // 初期値が空の場合は何も選択しない
-    if (!identificationnumberValue) {
-        selectElement.value = '';
-    } else {
-        // 初期値が存在する場合は対応するオプションを選択
-        selectElement.value = identificationnumberValue;
-    }
-});
-
-<!-- disabled 属性を解除してフォームを送信 -->
-//ボタンがクリックされたときに実行される関数
-function submitForm() {
-// 不良数フィールドのdisabled属性を解除する
-document.getElementById('recorddate').removeAttribute('disabled');
-document.getElementById('recordtime').removeAttribute('disabled');
-
-// フォームを送信する
-document.getElementById('Form').submit();
+for (let i = 0; i < forms.length; i++) {
+    forms[i].addEventListener("focus", () => {
+        for (let j = 0; j < alerts.length; j++) {
+            alerts[j].style.display = "none";
+        }
+    });
 }
 
-
+// ------------------------------------------------------------
+// 処理概要：disabled項目を有効化してからフォーム送信する
+// 目的　　：recorddate、recordtimeは画面上では編集不可にしつつ、Servletの更新処理へ値を渡す
+// 注意点　：disabledのままだとHTTP parameterとして送信されない
+// ------------------------------------------------------------
+function submitForm(event) {
+    event.preventDefault();
+    document.getElementById("recorddate").removeAttribute("disabled");
+    document.getElementById("recordtime").removeAttribute("disabled");
+    document.getElementById("Form").submit();
+}
 </script>
 </body>
+</html>

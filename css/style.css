@@ -1,165 +1,450 @@
 /* ====================================================
-   ===== 全体設定 (body) =====
-   - 画面全体をフレックスで中央寄せ（横中央）
-   - 縦方向は上寄せにして padding で微調整
-   - 背景はグラデーション
+   ===== 全体設定
 ==================================================== */
 body {
+    /* スキャン画面は中央の白い操作パネルを主画面にするため、bodyをflexで中央寄せにする。 */
     display: flex;
-    justify-content: center;        /* 横方向中央寄せ */
-    align-items: flex-start;        /* 縦方向は上寄せ */
-    min-height: 100vh;              /* 画面高さを最低保証 */
-    padding-top: 100px;             /* 上の余白で全体を下げる */
-    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); /* 背景グラデーション */
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    margin: 0;
+
+    /* ここで上下位置調整 */
+    /* カメラ使用時に上部へ詰まりすぎないよう、固定ヘッダー相当の余白を確保する。 */
+    padding: 95px 0 20px 0;
+
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    font-family: sans-serif;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 /* ====================================================
-   ===== 白背景コンテナ (.container) =====
-   - 画面中央の白いボックス
-   - 正方形カメラ・結果表示・ボタンを内包
+   ===== メインコンテナ
 ==================================================== */
 .container {
-    background: #ffffff;            /* 背景白 */
-    width: 520px;                   /* 固定幅 */
-    max-width: 90vw;                /* 画面サイズに応じて調整 */
-    max-height: 90vh;               /* 高さも画面に収める */
+    /* タブレット操作を想定し、片手でも画面全体を見渡せる固定寄りの幅にする。 */
+    width: 600px;
+    max-width: 94vw;
+    position: relative;
 
-    padding: 60px;                  /* 内側余白 */
-    border-radius: 18px;            /* 角丸 */
-    box-shadow: 0 15px 35px rgba(0,0,0,0.15); /* 影で浮き上がらせる */
+    /* 追加：白枠を縦に長くする */
+    /* QR読取結果、作業ボタン、追加登録ボタンが縦に並んでも下部操作が見切れにくい高さを確保する。 */
+    min-height: 1100px;
 
-    display: flex;                  /* 中身を縦方向に整列 */
-    flex-direction: column;         /* 縦並び */
-    text-align: center;             /* テキスト中央 */
-}
-
-/* ====================================================
-   ===== ヘッダ (.header) =====
-   - タイトルとナビボタンを横並び
-==================================================== */
-.header {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+    padding: 20px 22px 14px 22px;
+    box-sizing: border-box;
     display: flex;
-    justify-content: space-between; /* 左右に分散 */
-    align-items: center;            /* 垂直中央揃え */
-    margin-bottom: 12px;            /* 下の余白 */
-}
-
-.header h2 {
-    margin: 0;
-    font-size: 30px;
-    color: #333;
+    flex-direction: column;
+    text-align: center;
 }
 
 /* ====================================================
-   ===== カメラ (video) =====
-   - 常に正方形
-   - object-fit: cover で余白なし
-==================================================== */
-video {
-    width: 100%;                    /* 横幅いっぱい */
-    aspect-ratio: 1 / 1;            /* 高さは幅に合わせて正方形 */
-    object-fit: cover;              /* 余白なし、全画面表示 */
-
-    border-radius: 14px;
-    border: 2px solid #e0e0e0;
-    background: #000;               /* 黒背景 */
-}
-
-/* ====================================================
-   ===== 結果表示 (.result-box) =====
-   - QR判定結果などを表示
-==================================================== */
-.result-box {
-    margin-top: 20px;               /* カメラとの間隔 */
-    padding: 20px;                  /* 内側余白 */
-    border-radius: 12px;
-    background: #f0f4ff;            /* 薄青背景 */
-    border: 1px solid #d6e0ff;
-    font-size: 16px;
-    color: #333;
-}
-
-.result-box span {
-    font-weight: bold;
-    color: #1a73e8;                 /* 強調文字色 */
-}
-
-/* ====================================================
-   ===== ステータス (.status) =====
-   - 補助的な情報表示
-==================================================== */
-.status {
-    margin-top: 20px;
-    font-size: 18px;
-    color: #777;
-}
-
-/* ====================================================
-   ===== ログインステータス (#loginStatus) =====
-   - ログイン中/未ログインを表示
+   ===== ログイン状態表示
 ==================================================== */
 #loginStatus {
-    margin-top: 5px;
-    font-size: 20px;               /* 読みやすさ */
+    /* 誰が操作中かをスキャン前に確認できるよう、パネル上部に太字で表示する。 */
+    margin: 0 0 10px 0;
+    font-size: 18px;
     font-weight: bold;
     text-align: center;
 }
 
 /* ====================================================
-   ===== ボタン (button) =====
-   - QR操作・送信など
+   ===== 言語切替
 ==================================================== */
-button {
-    margin-top: 20px;
-    width: 100%;                     /* 横幅いっぱい */
-    padding: 12px;                   /* 内側余白 */
-    border-radius: 10px;
-    border: none;
-    background: #1a73e8;             /* 青ボタン */
-    color: #fff;
-    font-size: 16px;
-    cursor: pointer;
+.language-area {
+    /* 日本語/ベトナム語などの切替ボタンを横並びにし、作業開始前に選びやすくする。 */
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 10px 0 5px 0;
 }
 
-button:disabled {
-    background: #aaa;
-    cursor: not-allowed;
+.lang-btn {
+    width: auto;
+    min-width: 120px;
+    margin-top: 0;
+    padding: 10px 16px;
+    border-radius: 24px;
+    background: #d9e2f2;
+    color: #1b2a41;
+    font-size: 15px;
+    font-weight: bold;
+    box-shadow: none;
+}
+
+.lang-btn.active {
+    background: linear-gradient(135deg, #2d7be5, #1a5fc4);
+    color: #fff;
+}
+
+.lang-btn:hover {
+    transform: translateY(-1px);
 }
 
 /* ====================================================
-   ===== ナビボタン (.nav-btn / .nav-btn2) =====
-   - 小さめボタン、グラデーション
-   - ホバー・クリック時に視覚効果
+   ===== カメラ切替
+==================================================== */
+.camera-switch-btn {
+    /* カメラ切替は右上の補助操作にし、スキャンや登録ボタンの動線を邪魔しない位置へ固定する。 */
+    position: absolute;
+    top: 14px;
+    right: 14px;
+
+    /* 表示はサイクル記号だけにし、現場作業者が直感的に押せる小さな丸ボタンにする。 */
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    margin: 0;
+
+    border: none;
+    border-radius: 50%;
+    background: #000;
+    color: #fff;
+    font-size: 28px;
+    font-weight: bold;
+    line-height: 44px;
+    text-align: center;
+
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    z-index: 10;
+}
+
+.camera-switch-btn:hover {
+    /* hover時も黒背景・白記号を維持し、切替ボタンの意味が変わって見えないようにする。 */
+    background: #111;
+}
+
+/* ====================================================
+   ===== 見出し
+==================================================== */
+h2,
+#pageTitle {
+    /* 現在のスキャン画面名を大きすぎない見出しにし、カメラ領域を圧迫しない。 */
+    margin: 0 0 14px 0;
+    font-size: 18px;
+    font-weight: bold;
+    color: #111;
+    line-height: 1.3;
+}
+
+/* ====================================================
+   ===== カメラ表示
+==================================================== */
+video {
+    /* カメラ映像は正方形に近い領域で表示し、QRコードを中央に合わせやすくする。 */
+    width: 100%;
+    max-height: 420px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 2px solid #e0e0e0;
+    background: #000;
+    display: block;
+    box-sizing: border-box;
+}
+
+video.front-camera {
+    /* 正面カメラは作業者自身の動きと画面表示が合うよう、表示だけ左右反転する。 */
+    transform: scaleX(-1);
+    transform-origin: center;
+}
+
+/* ====================================================
+   ===== 固定QRモード用パネル
+==================================================== */
+.fixed-panel {
+    /* 固定QRモードではカメラ映像の代わりに操作案内と追加登録ボタンを同じ領域に表示する。 */
+    width: 100%;
+    height: 420px;
+
+    margin: 0;
+    padding: 16px 14px 14px 14px;
+
+    background: #f7f7f7;
+    border: 2px solid #e0e0e0;
+    border-radius: 14px;
+
+    box-sizing: border-box;
+    text-align: center;
+
+    display: flex;
+    flex-direction: column;
+
+    /* 追加登録ボタンを上下中央へ */
+    /* 作業者が次に押すボタンを迷わないよう、主操作を中央へ寄せる。 */
+    justify-content: center;
+
+    /* 横幅は親幅いっぱいに使う */
+    align-items: stretch;
+
+    overflow: hidden;
+}
+
+.fixed-panel-title {
+    /* 固定QRモード中であることを明確にし、通常スキャン画面との取り違えを防ぐ。 */
+    font-size: 20px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 60px;
+    line-height: 1.3;
+}
+
+.fixed-panel-qr {
+    /* 固定QRとして保持している値を、通常テキストより少し目立つ背景で表示する。 */
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f0f4ff;
+    border: 1px solid #d6e0ff;
+    font-size: 15px;
+    color: #333;
+    box-sizing: border-box;
+}
+
+.fixed-panel-qr-value {
+    font-weight: bold;
+    color: #1a73e8;
+}
+
+/* ====================================================
+   ===== 読取結果表示
+==================================================== */
+.result-box {
+    /* 読取結果をカメラ直下に表示し、スキャン直後に内容確認できるようにする。 */
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f0f4ff;
+    border: 1px solid #d6e0ff;
+    font-size: 15px;
+    color: #333;
+    box-sizing: border-box;
+}
+
+.result-box span {
+    font-weight: bold;
+    color: #1a73e8;
+}
+
+/* ====================================================
+   ===== 共通ボタン
+==================================================== */
+button {
+    /* スキャン画面のボタンはスマホ・タブレットで押しやすいよう横幅いっぱいにする。 */
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+button:disabled {
+    /* 処理中や使用不可のボタンは色とカーソルを変え、二重操作を防止する。 */
+    background: #aaa !important;
+    cursor: not-allowed;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* ====================================================
+   ===== 確認ボタン
+==================================================== */
+.confirm-btn {
+    /* 読取結果を確定する主要操作。青系で通常の確認操作として識別しやすくする。 */
+    background: linear-gradient(135deg, #2d7be5, #1a5fc4);
+    border-radius: 14px;
+    box-shadow: 0 4px 10px rgba(26, 115, 232, 0.25);
+}
+
+.confirm-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+}
+
+/* ====================================================
+   ===== ナビゲーションボタン
 ==================================================== */
 .nav-btn {
-    padding: 6px 14px;
-    font-size: 20px;
-    border: none;
+    /* 作業フローを移動するナビゲーションボタン。通常操作と区別しやすい色にする。 */
+    font-size: 18px;
     border-radius: 20px;
     background: linear-gradient(135deg, #ff9800, #f57c00);
-    color: #fff;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(128,64,0,0.3);
-    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(128, 64, 0, 0.3);
 }
 
 .nav-btn2 {
-    padding: 6px 14px;
-    font-size: 20px;
-    border: none;
+    /* 補助的なナビゲーション操作。主ナビゲーションと色を分けて誤操作を減らす。 */
+    font-size: 18px;
     border-radius: 20px;
     background: linear-gradient(135deg, rgb(0, 64, 128), rgb(0, 64, 128));
-    color: #fff;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(26,115,232,0.3);
-    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(26, 115, 232, 0.3);
 }
 
-.nav-btn:hover, .nav-btn2:hover {
-    transform: translateY(-1px);    /* ホバーで浮かせる */
-    box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+.nav-btn:hover,
+.nav-btn2:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
 }
 
-.nav-btn:active, .nav-btn2:active {
-    transform: scale(0.96);         /* クリック時に少し縮小 */
+/* ====================================================
+   ===== 作業ボタン
+==================================================== */
+.action-buttons {
+    /* 成形、組立、検査などの作業種別ボタンを同じ行に並べ、選択しやすくする。 */
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+.action-buttons .btn {
+    flex: 1;
+    min-width: 95px;
+    margin-top: 0;
+    font-size: 15px;
+}
+
+.molding-btn {
+    /* 成形作業用ボタン。作業種別ごとに色を分け、押し間違いを防ぐ。 */
+    background: linear-gradient(135deg, #ff9800, #f57c00);
+}
+
+.assembly-btn {
+    /* 組立作業用ボタン。成形・検査と区別できる色にする。 */
+    background: linear-gradient(135deg, #4caf50, #2e7d32);
+}
+
+.inspection-btn {
+    /* 検査作業用ボタン。確認作業として認識しやすい青系にする。 */
+    background: linear-gradient(135deg, #2196f3, #1565c0);
+}
+
+.moldchange-btn {
+    /* 型替え作業用ボタン。他の作業種別と混同しないよう紫系にする。 */
+    background: linear-gradient(135deg, #9c27b0, #6a1b9a);
+}
+
+/* ====================================================
+   ===== 追加登録 / 作業停止 / QR再読取
+==================================================== */
+.addRegisterBtn,
+.stopBtn,
+#rescanFixedBtn {
+    /* 固定QRモード中の主要ボタンは大きく丸め、手袋操作でも押しやすくする。 */
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 50px;
+    font-size: 19px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    box-sizing: border-box;
+}
+
+.addRegisterBtn {
+    /* 追加登録は固定QRモードの主操作のため、目立つ色と大きめの余白にする。 */
+    width: 100%;
+    margin-top: 0;
+
+    padding: 16px 18px;
+    border-radius: 50px;
+    font-size: 19px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    box-sizing: border-box;
+
+    background: linear-gradient(45deg, #ff9800, #f57c00);
+    box-shadow: 0 6px 14px rgba(128, 64, 0, 0.28);
+}
+
+.addRegisterBtn:hover {
+    background: linear-gradient(45deg, #fb8c00, #ef6c00);
+}
+
+.stopBtn {
+    /* 作業停止は誤操作に気付きやすいよう赤系で表示する。 */
+    margin-top: 14px;
+    background: linear-gradient(45deg, #e53935, #b71c1c);
+}
+
+.stopBtn:hover {
+    background: linear-gradient(45deg, #d32f2f, #8e0000);
+}
+
+#rescanFixedBtn {
+    /* QR再読取は固定QRを解除して読み直す操作のため、補助操作として濃い青で表示する。 */
+    margin-top: 10px;
+    background: linear-gradient(135deg, rgb(0, 64, 128), rgb(0, 64, 128));
+}
+
+#rescanFixedBtn:hover {
+    filter: brightness(0.92);
+}
+
+/* ====================================================
+   ===== 下部エリア
+   下側のみ少し詰める
+==================================================== */
+.bottom-area {
+    /* 下部のステータスや補助ボタンを白枠の下側へ寄せ、主要操作との位置関係を安定させる。 */
+    display: flex;
+    flex-direction: column;
+
+    /* 下部エリアを白枠の下側へ寄せる */
+    margin-top: auto;
+}
+
+.status {
+    /* カメラ起動状態や読取状態を表示する領域。高さを確保して表示切替時のガタつきを防ぐ。 */
+    margin-top: 8px;
+    margin-bottom: 0;
+    min-height: 20px;
+    font-size: 15px;
+    color: #777;
+    line-height: 1.35;
+}
+
+.fixed-sub-buttons {
+    /* 固定QRモード中の補助操作を縦並びにし、主操作ボタンと区別する。 */
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 8px;
+}
+
+.fixed-sub-buttons button {
+    margin-top: 0;
+}
+
+#navArea {
+    /* 作業選択後の遷移ボタン群。formを含むため縦並びで余白を統一する。 */
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#navArea form {
+    margin: 0;
+}
+
+footer,
+.footer {
+    /* スキャン画面内の簡易フッター表示。固定フッターではなくパネル内補足として扱う。 */
+    margin-top: 8px;
+    font-size: 13px;
+    color: #333;
 }

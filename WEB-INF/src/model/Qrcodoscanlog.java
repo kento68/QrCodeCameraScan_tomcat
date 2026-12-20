@@ -12,10 +12,19 @@ public class Qrcodoscanlog implements Serializable{
 	private int quantity; //個数
 	private String inventorymanagementclassification; //在庫管理区分
 	private String identificationnumber; //登録No.
+	private String workitem; //作業項目
+	private String workstatus; //作業状態
 	
 	public Qrcodoscanlog(){}
 	public Qrcodoscanlog(java.sql.Date  recorddate, java.sql.Time recordtime,String department,String name,
-			String qrcodo,String partnumber,int quantity,String inventorymanagementclassification,String identificationnumber){
+			String qrcodo,String partnumber,int quantity,String inventorymanagementclassification,String identificationnumber,String workitem){
+		this(recorddate, recordtime, department, name, qrcodo, partnumber, quantity, inventorymanagementclassification,
+				identificationnumber, workitem, "");
+	}
+
+	public Qrcodoscanlog(java.sql.Date  recorddate, java.sql.Time recordtime,String department,String name,
+			String qrcodo,String partnumber,int quantity,String inventorymanagementclassification,String identificationnumber,
+			String workitem,String workstatus){
 		
         this.recorddate = recorddate;
         this.recordtime = recordtime;
@@ -26,10 +35,20 @@ public class Qrcodoscanlog implements Serializable{
 		this.quantity = quantity;
 		this.inventorymanagementclassification = inventorymanagementclassification;
 		this.identificationnumber = identificationnumber;
+		this.workitem = workitem;
+		this.workstatus = workstatus;
 	}
 	public Qrcodoscanlog(int id, java.sql.Date  recorddate, java.sql.Time recordtime,String department,String name,
-			String qrcodo,String partnumber,int quantity,String inventorymanagementclassification,String identificationnumber){
-		this(recorddate, recordtime, department, name, qrcodo, partnumber, quantity, inventorymanagementclassification, identificationnumber);
+			String qrcodo,String partnumber,int quantity,String inventorymanagementclassification,String identificationnumber,String workitem){
+		this(recorddate, recordtime, department, name, qrcodo, partnumber, quantity, inventorymanagementclassification, identificationnumber,workitem);
+		
+		this.id=id;
+	}
+	public Qrcodoscanlog(int id, java.sql.Date  recorddate, java.sql.Time recordtime,String department,String name,
+			String qrcodo,String partnumber,int quantity,String inventorymanagementclassification,String identificationnumber,
+			String workitem,String workstatus){
+		this(recorddate, recordtime, department, name, qrcodo, partnumber, quantity, inventorymanagementclassification,
+				identificationnumber, workitem, workstatus);
 		
 		this.id=id;
 	}
@@ -93,5 +112,16 @@ public class Qrcodoscanlog implements Serializable{
 	public void setIdentificationnumber(String identificationnumber) {
 		this.identificationnumber = identificationnumber;
 	}
-
+	public String getWorkitem() {
+		return workitem;
+	}
+	public void setWorkitem(String workitem) {
+		this.workitem = workitem;
+	}
+	public String getWorkstatus() {
+		return workstatus;
+	}
+	public void setWorkstatus(String workstatus) {
+		this.workstatus = workstatus;
+	}
 }
